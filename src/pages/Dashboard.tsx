@@ -357,13 +357,13 @@ export function Dashboard({
   return <div className="max-w-7xl mx-auto px-6 py-8">
       {/* Month Navigation */}
       <div className="flex items-center justify-between mb-8">
-        <button onClick={() => navigateMonth('prev')} className="p-2 hover:bg-dark-card rounded-lg transition-colors">
+        <button onClick={() => navigateMonth('prev')} className="p-3 hover:bg-background-hover rounded-lg transition-all duration-200 active:scale-95">
           <ChevronLeftIcon className="w-6 h-6 text-text-secondary" />
         </button>
         <h1 className="text-3xl font-bold text-text-primary">
           {getCurrentMonthName()}
         </h1>
-        <button onClick={() => navigateMonth('next')} className="p-2 hover:bg-dark-card rounded-lg transition-colors">
+        <button onClick={() => navigateMonth('next')} className="p-3 hover:bg-background-hover rounded-lg transition-all duration-200 active:scale-95">
           <ChevronRightIcon className="w-6 h-6 text-text-secondary" />
         </button>
       </div>

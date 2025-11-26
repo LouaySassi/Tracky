@@ -9,7 +9,7 @@ interface AnalyticsProps {
   allMonthsData: MonthlyDataStore;
   settings: GlobalSettings;
 }
-const COLORS = ['#86A789', '#4F46E5', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899'];
+const COLORS = ['#6366F1', '#8B5CF6', '#10B981', '#F59E0B', '#EF4444', '#3B82F6', '#EC4899', '#14B8A6'];
 export function Analytics({
   allMonthsData,
   settings
@@ -168,136 +168,197 @@ export function Analytics({
           Financial Analytics
         </h1>
         <div className="flex gap-2">
-          {(['3', '6', '12', 'all'] as const).map(range => <button key={range} onClick={() => setTimeRange(range)} className={`px-4 py-2 rounded-lg font-medium transition-colors ${timeRange === range ? 'bg-sage text-white' : 'bg-dark-card text-text-secondary hover:bg-dark-card-hover'}`}>
+          {(['3', '6', '12', 'all'] as const).map(range => <button key={range} onClick={() => setTimeRange(range)} className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${timeRange === range ? 'bg-brand-primary text-white shadow-md' : 'bg-background-secondary text-text-secondary hover:bg-background-hover border border-border'}`}>
               {range === 'all' ? 'All Time' : `${range} Months`}
             </button>)}
         </div>
       </div>
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="bg-dark-card rounded-xl p-6">
+        <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-text-muted">
+            <span className="text-sm text-text-tertiary">
               Avg Monthly Spending
             </span>
-            <DollarSignIcon className="w-5 h-5 text-sage" />
+            <DollarSignIcon className="w-5 h-5 text-brand-primary" />
           </div>
           <div className="text-3xl font-bold text-text-primary">
             ${metrics.avgMonthlySpending.toFixed(2)}
           </div>
         </div>
-        <div className="bg-dark-card rounded-xl p-6">
+        <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-text-muted">Total Savings</span>
-            <PiggyBankIcon className="w-5 h-5 text-blue-400" />
+            <span className="text-sm text-text-tertiary">Total Savings</span>
+            <PiggyBankIcon className="w-5 h-5 text-success" />
           </div>
           <div className="text-3xl font-bold text-text-primary">
             ${metrics.totalSavings.toFixed(2)}
           </div>
         </div>
-        <div className="bg-dark-card rounded-xl p-6">
+        <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-text-muted">Savings Rate</span>
-            <TrendingUpIcon className="w-5 h-5 text-green-400" />
+            <span className="text-sm text-text-tertiary">Savings Rate</span>
+            <TrendingUpIcon className="w-5 h-5 text-success" />
           </div>
           <div className="text-3xl font-bold text-text-primary">
             {metrics.savingsRate.toFixed(1)}%
           </div>
         </div>
-        <div className="bg-dark-card rounded-xl p-6">
+        <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-text-muted">Budget Status</span>
-            {metrics.budgetAdherence >= 0 ? <TrendingUpIcon className="w-5 h-5 text-green-400" /> : <TrendingDownIcon className="w-5 h-5 text-red-400" />}
+            <span className="text-sm text-text-tertiary">Budget Status</span>
+            {metrics.budgetAdherence >= 0 ? <TrendingUpIcon className="w-5 h-5 text-success" /> : <TrendingDownIcon className="w-5 h-5 text-error" />}
           </div>
-          <div className={`text-3xl font-bold ${metrics.budgetAdherence >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+          <div className={`text-3xl font-bold ${metrics.budgetAdherence >= 0 ? 'text-success' : 'text-error'}`}>
             {metrics.budgetAdherence >= 0 ? 'Under' : 'Over'}
           </div>
-          <div className="text-sm text-text-muted mt-1">
+          <div className="text-sm text-text-tertiary mt-1">
             {Math.abs(metrics.budgetAdherence).toFixed(1)}%
           </div>
         </div>
       </div>
       {/* Insights */}
-      {insights.length > 0 && <div className="bg-dark-card rounded-xl p-6 mb-8">
+      {insights.length > 0 && <div className="bg-background-secondary border border-border rounded-lg p-6 mb-8 shadow-md">
           <h2 className="text-xl font-bold text-text-primary mb-4 flex items-center gap-2">
-            <AlertCircleIcon className="w-5 h-5 text-sage" />
+            <AlertCircleIcon className="w-5 h-5 text-brand-primary" />
             Insights & Recommendations
           </h2>
           <div className="space-y-3">
-            {insights.map((insight, index) => <div key={index} className={`p-4 rounded-lg border-2 ${insight.type === 'success' ? 'bg-green-500/10 border-green-500/30' : insight.type === 'warning' ? 'bg-orange-500/10 border-orange-500/30' : 'bg-blue-500/10 border-blue-500/30'}`}>
-                <p className={`text-sm ${insight.type === 'success' ? 'text-green-400' : insight.type === 'warning' ? 'text-orange-400' : 'text-blue-400'}`}>
+            {insights.map((insight, index) => <div key={index} className={`p-4 rounded-lg border ${insight.type === 'success' ? 'bg-success-bg border-success/30' : insight.type === 'warning' ? 'bg-warning-bg border-warning/30' : 'bg-info-bg border-info/30'}`}>
+                <p className={`text-sm ${insight.type === 'success' ? 'text-success' : insight.type === 'warning' ? 'text-warning' : 'text-info'}`}>
                   {insight.message}
                 </p>
               </div>)}
           </div>
         </div>}
       {/* Spending Trends Chart */}
-      <div className="bg-dark-card rounded-xl p-6 mb-8">
+      <div className="bg-background-secondary border border-border rounded-lg p-6 mb-8 shadow-md">
         <h2 className="text-xl font-bold text-text-primary mb-6">
           Spending Trends
         </h2>
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={spendingTrends}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-            <XAxis dataKey="month" stroke="#9CA3AF" />
-            <YAxis stroke="#9CA3AF" />
-            <Tooltip contentStyle={{
-            backgroundColor: '#1F2937',
-            border: '1px solid #4B5563',
-            borderRadius: '8px'
-          }} />
-            <Legend />
-            <Line type="monotone" dataKey="bills" stroke="#86A789" strokeWidth={2} name="Bills" />
-            <Line type="monotone" dataKey="expenses" stroke="#F59E0B" strokeWidth={2} name="Expenses" />
-            <Line type="monotone" dataKey="savings" stroke="#4F46E5" strokeWidth={2} name="Savings" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#252D3F" />
+            <XAxis dataKey="month" stroke="#9CA3AF" style={{ fontSize: '12px' }} />
+            <YAxis stroke="#9CA3AF" style={{ fontSize: '12px' }} />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#131825',
+                border: '1px solid #252D3F',
+                borderRadius: '8px',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
+              }}
+              labelStyle={{ color: '#F9FAFB' }}
+            />
+            <Legend wrapperStyle={{ fontSize: '14px' }} />
+            <Line
+              type="monotone"
+              dataKey="bills"
+              stroke="#6366F1"
+              strokeWidth={3}
+              name="Bills"
+              dot={{ fill: '#6366F1', r: 4 }}
+              activeDot={{ r: 6 }}
+            />
+            <Line
+              type="monotone"
+              dataKey="expenses"
+              stroke="#F59E0B"
+              strokeWidth={3}
+              name="Expenses"
+              dot={{ fill: '#F59E0B', r: 4 }}
+              activeDot={{ r: 6 }}
+            />
+            <Line
+              type="monotone"
+              dataKey="savings"
+              stroke="#10B981"
+              strokeWidth={3}
+              name="Savings"
+              dot={{ fill: '#10B981', r: 4 }}
+              activeDot={{ r: 6 }}
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         {/* Monthly Comparison */}
-        <div className="bg-dark-card rounded-xl p-6">
+        <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md">
           <h2 className="text-xl font-bold text-text-primary mb-6">
             Monthly Comparison
           </h2>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={spendingTrends}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="month" stroke="#9CA3AF" />
-              <YAxis stroke="#9CA3AF" />
-              <Tooltip contentStyle={{
-              backgroundColor: '#1F2937',
-              border: '1px solid #4B5563',
-              borderRadius: '8px'
-            }} />
-              <Legend />
-              <Bar dataKey="total" fill="#86A789" name="Total Spending" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#252D3F" />
+              <XAxis dataKey="month" stroke="#9CA3AF" style={{ fontSize: '12px' }} />
+              <YAxis stroke="#9CA3AF" style={{ fontSize: '12px' }} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#131825',
+                  border: '1px solid #252D3F',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
+                }}
+                labelStyle={{ color: '#F9FAFB' }}
+              />
+              <Legend wrapperStyle={{ fontSize: '14px' }} />
+              <Bar
+                dataKey="total"
+                fill="url(#colorGradient)"
+                name="Total Spending"
+                radius={[8, 8, 0, 0]}
+              />
+              <defs>
+                <linearGradient id="colorGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#6366F1" stopOpacity={1} />
+                  <stop offset="100%" stopColor="#8B5CF6" stopOpacity={1} />
+                </linearGradient>
+              </defs>
             </BarChart>
           </ResponsiveContainer>
         </div>
         {/* Category Breakdown */}
-        <div className="bg-dark-card rounded-xl p-6">
+        <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md">
           <h2 className="text-xl font-bold text-text-primary mb-6">
             Top Spending Categories
           </h2>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
-              <Pie data={categoryBreakdown} cx="50%" cy="50%" labelLine={false} label={({
-              name,
-              percent
-            }) => `${name}: ${(percent * 100).toFixed(0)}%`} outerRadius={80} fill="#8884d8" dataKey="value">
-                {categoryBreakdown.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
+              <Pie
+                data={categoryBreakdown}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                label={({ name, percent }) =>
+                  `${name}: ${(percent * 100).toFixed(0)}%`
+                }
+                outerRadius={90}
+                fill="#8884d8"
+                dataKey="value"
+                paddingAngle={2}
+              >
+                {categoryBreakdown.map((entry, index) => (
+                  <Cell
+                    key={`cell-${index}`}
+                    fill={COLORS[index % COLORS.length]}
+                  />
+                ))}
               </Pie>
-              <Tooltip contentStyle={{
-              backgroundColor: '#1F2937',
-              border: '1px solid #4B5563',
-              borderRadius: '8px'
-            }} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#131825',
+                  border: '1px solid #252D3F',
+                  borderRadius: '8px',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
+                }}
+                labelStyle={{ color: '#F9FAFB' }}
+              />
             </PieChart>
           </ResponsiveContainer>
         </div>
       </div>
       {/* Top Categories List */}
-      <div className="bg-dark-card rounded-xl p-6">
+      <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md">
         <h2 className="text-xl font-bold text-text-primary mb-6">
           Spending Breakdown
         </h2>
@@ -314,11 +375,16 @@ export function Analytics({
                     ${category.value.toFixed(2)}
                   </span>
                 </div>
-                <div className="w-full bg-dark-bg rounded-full h-2">
-                  <div className="h-2 rounded-full" style={{
-                width: `${percentage}%`,
-                backgroundColor: COLORS[index % COLORS.length]
-              }} />
+                <div className="w-full bg-background-tertiary rounded-full h-2.5 overflow-hidden">
+                  <div
+                    className="h-2.5 rounded-full transition-all duration-500"
+                    style={{
+                      width: `${percentage}%`,
+                      background: `linear-gradient(90deg, ${
+                        COLORS[index % COLORS.length]
+                      }, ${COLORS[(index + 1) % COLORS.length]})`,
+                    }}
+                  />
                 </div>
               </div>;
         })}

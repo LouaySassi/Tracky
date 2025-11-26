@@ -232,8 +232,8 @@ export function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-dark-bg flex items-center justify-center">
-        <div className="text-center">
+      <div className="min-h-screen bg-background-primary flex items-center justify-center">
+        <div className="text-center animate-fade-in">
           <div className="text-4xl mb-4">💰</div>
           <div className="text-xl text-text-primary">Loading Finance Tracker...</div>
         </div>
@@ -243,7 +243,7 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-dark-bg">
+      <div className="min-h-screen bg-background-primary">
         <Navigation />
         <Routes>
           <Route 

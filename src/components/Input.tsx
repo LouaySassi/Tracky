@@ -1,30 +1,100 @@
-import React from 'react';
+import { useState } from 'react';
+import { AlertCircle } from 'lucide-react';
+
 export interface InputProps {
-  type?: 'text' | 'number' | 'email';
+  type?: 'text' | 'number' | 'email' | 'password';
   value: string | number;
   onChange: (value: string) => void;
   placeholder?: string;
   label?: string;
+  error?: string;
+  helperText?: string;
   fullWidth?: boolean;
   autoFocus?: boolean;
+  disabled?: boolean;
   min?: number;
+  max?: number;
   step?: number;
+  required?: boolean;
 }
+
 export function Input({
   type = 'text',
   value,
   onChange,
   placeholder,
   label,
+  error,
+  helperText,
   fullWidth = false,
   autoFocus = false,
+  disabled = false,
   min,
-  step
+  max,
+  step,
+  required = false,
 }: InputProps) {
-  return <div className={fullWidth ? 'w-full' : ''}>
-      {label && <label className="block text-sm font-medium text-text-secondary mb-2">
+  const [isFocused, setIsFocused] = useState(false);
+  const hasError = Boolean(error);
+
+  const containerClasses = fullWidth ? 'w-full' : '';
+
+  const inputClasses = `
+    w-full h-11 px-4 py-3
+    text-base text-text-primary
+    bg-background-tertiary
+    border-2 rounded-md
+    transition-all duration-200
+    placeholder:text-text-tertiary
+    disabled:opacity-50 disabled:cursor-not-allowed
+    ${hasError
+      ? 'border-error focus:border-error focus:shadow-glow-error'
+      : isFocused
+      ? 'border-brand-primary shadow-glow'
+      : 'border-border hover:border-border-strong'
+    }
+    focus:outline-none
+  `.trim().replace(/\s+/g, ' ');
+
+  const labelClasses = `
+    block text-sm font-medium mb-2
+    ${hasError ? 'text-error' : 'text-text-secondary'}
+  `;
+
+  const helperClasses = `
+    mt-1.5 text-xs flex items-center gap-1
+    ${hasError ? 'text-error' : 'text-text-tertiary'}
+  `;
+
+  return (
+    <div className={containerClasses}>
+      {label && (
+        <label className={labelClasses}>
           {label}
-        </label>}
-      <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} autoFocus={autoFocus} min={min} step={step} className="w-full px-4 py-3 text-lg bg-dark-bg border-2 border-dark-border text-text-primary rounded-lg focus:outline-none focus:border-sage transition-colors duration-200 placeholder-text-muted" />
-    </div>;
+          {required && <span className="text-error ml-1">*</span>}
+        </label>
+      )}
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        disabled={disabled}
+        min={min}
+        max={max}
+        step={step}
+        required={required}
+        className={inputClasses}
+      />
+      {(error || helperText) && (
+        <div className={helperClasses}>
+          {hasError && <AlertCircle className="w-3 h-3" />}
+          <span>{error || helperText}</span>
+        </div>
+      )}
+    </div>
+  );
 }
