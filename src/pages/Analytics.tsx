@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUpIcon, TrendingDownIcon, DollarSignIcon, CalendarIcon, PiggyBankIcon, AlertCircleIcon } from 'lucide-react';
 import { FinancialData, GlobalSettings } from '../types';
+import { MonthlyAnalytics } from '../components/MonthlyAnalytics';
 interface MonthlyDataStore {
   [monthKey: string]: FinancialData;
 }
@@ -85,7 +86,7 @@ export function Analytics({
       return sum + bills + expenses;
     }, 0);
     const avgMonthlySpending = totalSpending / filteredMonthKeys.length;
-    const totalSavings = Object.values(allMonthsData).reduce((sum, data) => Math.max(sum, data.totalSavings), 0);
+    const totalSavings = settings.totalSavings;
     const latestBills = latestData.monthlyBills.reduce((s, b) => s + b.spent, 0);
     const latestExpenses = latestData.expenses.reduce((s, e) => s + e.amount, 0);
     const latestSpending = latestBills + latestExpenses;
@@ -162,6 +163,12 @@ export function Analytics({
     }
     return tips;
   }, [metrics, spendingChange, topCategories]);
+  // Get current and previous month data for overview
+  const currentMonthKey = monthKeys[monthKeys.length - 1];
+  const previousMonthKey = monthKeys[monthKeys.length - 2];
+  const currentMonthData = currentMonthKey ? allMonthsData[currentMonthKey] : null;
+  const previousMonthData = previousMonthKey ? allMonthsData[previousMonthKey] : null;
+
   return <div className="max-w-7xl mx-auto px-6 py-8">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold text-text-primary">
@@ -173,6 +180,15 @@ export function Analytics({
             </button>)}
         </div>
       </div>
+
+      {/* Monthly Overview */}
+      {currentMonthData && (
+        <MonthlyAnalytics
+          currentMonthData={currentMonthData}
+          previousMonthData={previousMonthData || undefined}
+        />
+      )}
+
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <div className="bg-background-secondary border border-border rounded-lg p-6 shadow-md hover:shadow-lg transition-all duration-200">

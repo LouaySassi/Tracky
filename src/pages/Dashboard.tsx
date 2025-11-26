@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { HistoryIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon } from 'lucide-react';
+import { HistoryIcon, PlusIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, Receipt, ShoppingBag, PiggyBank, Target } from 'lucide-react';
 import { FinancialData, MonthlyBillItem, Goal, Expense, Transaction, GlobalSettings } from '../types';
+import { getPayPeriodFromKey, getPreviousPayPeriod, getNextPayPeriod } from '../utils/payPeriod';
 import { RemainingFunds } from '../components/RemainingFunds';
 import { SalaryInput } from '../components/SalaryInput';
 import { BillCard } from '../components/BillCard';
@@ -8,8 +9,6 @@ import { SimpleSavingsCard } from '../components/SimpleSavingsCard';
 import { ExpensesList } from '../components/ExpensesList';
 import { GoalsSection } from '../components/GoalsSection';
 import { TransactionHistory } from '../components/TransactionHistory';
-import { MonthProgressBar } from '../components/MonthProgressBar';
-import { MonthlyAnalytics } from '../components/MonthlyAnalytics';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
 import { Input } from '../components/Input';
@@ -38,20 +37,6 @@ const getEmptyMonthData = (defaultSalary: number): FinancialData => ({
     linkedGoalId: 'goal-2'
   }],
   expenses: [],
-  totalSavings: 0,
-  goals: [{
-    id: 'goal-1',
-    name: 'Car Payment',
-    totalAmount: 15000,
-    currentAmount: 0,
-    monthlyPayment: 500
-  }, {
-    id: 'goal-2',
-    name: 'School',
-    totalAmount: 3000,
-    currentAmount: 0,
-    monthlyPayment: 300
-  }],
   transactions: []
 });
 interface MonthlyDataStore {
@@ -86,35 +71,22 @@ export function Dashboard({
   const [extraFundsAmount, setExtraFundsAmount] = useState('');
   const [extraFundsNote, setExtraFundsNote] = useState('');
   const navigateMonth = (direction: 'prev' | 'next') => {
-    const [year, month] = currentMonthKey.split('-').map(Number);
-    const date = new Date(year, month - 1);
-    if (direction === 'prev') {
-      date.setMonth(date.getMonth() - 1);
-    } else {
-      date.setMonth(date.getMonth() + 1);
-    }
-    const newKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    setCurrentMonthKey(newKey);
-    if (!allMonthsData[newKey]) {
+    const newPeriod = direction === 'prev' 
+      ? getPreviousPayPeriod(currentMonthKey)
+      : getNextPayPeriod(currentMonthKey);
+    
+    setCurrentMonthKey(newPeriod.key);
+    if (!allMonthsData[newPeriod.key]) {
       setAllMonthsData(prev => ({
         ...prev,
-        [newKey]: getEmptyMonthData(settings.defaultSalary)
+        [newPeriod.key]: getEmptyMonthData(settings.defaultSalary)
       }));
     }
   };
-  const getCurrentMonthName = () => {
-    const [year, month] = currentMonthKey.split('-').map(Number);
-    const date = new Date(year, month - 1);
-    return date.toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric'
-    });
-  };
-  const getPreviousMonthData = () => {
-    const [year, month] = currentMonthKey.split('-').map(Number);
-    const prevDate = new Date(year, month - 2);
-    const prevKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
-    return allMonthsData[prevKey];
+  
+  const getCurrentPeriodLabel = () => {
+    const period = getPayPeriodFromKey(currentMonthKey);
+    return period.label;
   };
   const handleUpdateDefaultSalary = (salary: number) => {
     setSettings({
@@ -187,6 +159,7 @@ export function Dashboard({
     updateCurrentMonth(prev => {
       const bill = prev.monthlyBills.find(b => b.id === id);
       if (!bill) return prev;
+      
       const transaction: Transaction = {
         id: `trans-${Date.now()}-${Math.random()}`,
         date: new Date().toISOString(),
@@ -196,21 +169,26 @@ export function Dashboard({
         note,
         itemId: id
       };
+      
       const updatedBills = prev.monthlyBills.map(b => b.id === id ? {
         ...b,
         spent: b.spent + amount
       } : b);
-      let updatedGoals = prev.goals;
+      
+      // Update global goals if this bill is linked to a goal
       if (bill.linkedGoalId) {
-        updatedGoals = prev.goals.map(g => g.id === bill.linkedGoalId ? {
-          ...g,
-          currentAmount: Math.min(g.currentAmount + amount, g.totalAmount)
-        } : g);
+        setSettings(prevSettings => ({
+          ...prevSettings,
+          goals: prevSettings.goals.map(g => g.id === bill.linkedGoalId ? {
+            ...g,
+            currentAmount: Math.min(g.currentAmount + amount, g.totalAmount)
+          } : g)
+        }));
       }
+      
       return {
         ...prev,
         monthlyBills: updatedBills,
-        goals: updatedGoals,
         transactions: [...prev.transactions, transaction]
       };
     });
@@ -252,9 +230,15 @@ export function Dashboard({
       amount,
       itemId: 'savings'
     };
+    
+    // Update global savings
+    setSettings(prev => ({
+      ...prev,
+      totalSavings: prev.totalSavings + amount
+    }));
+    
     updateCurrentMonth(prev => ({
       ...prev,
-      totalSavings: prev.totalSavings + amount,
       transactions: [...prev.transactions, transaction]
     }));
   };
@@ -275,26 +259,42 @@ export function Dashboard({
       isPaid: false,
       linkedGoalId: goalId
     };
+    
+    // Update global goals
+    setSettings(prev => ({
+      ...prev,
+      goals: [...prev.goals, newGoal]
+    }));
+    
     updateCurrentMonth(prev => ({
       ...prev,
-      goals: [...prev.goals, newGoal],
       monthlyBills: [...prev.monthlyBills, newBill]
     }));
   };
   const handleRemoveGoal = (id: string) => {
+    // Update global goals
+    setSettings(prev => ({
+      ...prev,
+      goals: prev.goals.filter(g => g.id !== id)
+    }));
+    
     updateCurrentMonth(prev => ({
       ...prev,
-      goals: prev.goals.filter(g => g.id !== id),
       monthlyBills: prev.monthlyBills.filter(b => b.linkedGoalId !== id)
     }));
   };
   const handleUpdateGoalMonthlyPayment = (id: string, payment: number) => {
-    updateCurrentMonth(prev => ({
+    // Update global goals
+    setSettings(prev => ({
       ...prev,
       goals: prev.goals.map(g => g.id === id ? {
         ...g,
         monthlyPayment: payment
-      } : g),
+      } : g)
+    }));
+    
+    updateCurrentMonth(prev => ({
+      ...prev,
       monthlyBills: prev.monthlyBills.map(b => b.linkedGoalId === id ? {
         ...b,
         budget: payment
@@ -305,9 +305,11 @@ export function Dashboard({
     updateCurrentMonth(prev => {
       const transaction = prev.transactions.find(t => t.id === transactionId);
       if (!transaction) return prev;
+      
       let updatedData = {
         ...prev
       };
+      
       if (transaction.type === 'bill') {
         updatedData.monthlyBills = prev.monthlyBills.map(b => {
           if (b.id === transaction.itemId) {
@@ -315,11 +317,16 @@ export function Dashboard({
               ...b,
               spent: Math.max(0, b.spent - transaction.amount)
             };
+            
+            // Update global goals if this bill is linked to a goal
             if (bill.linkedGoalId) {
-              updatedData.goals = prev.goals.map(g => g.id === bill.linkedGoalId ? {
-                ...g,
-                currentAmount: Math.max(0, g.currentAmount - transaction.amount)
-              } : g);
+              setSettings(prevSettings => ({
+                ...prevSettings,
+                goals: prevSettings.goals.map(g => g.id === bill.linkedGoalId ? {
+                  ...g,
+                  currentAmount: Math.max(0, g.currentAmount - transaction.amount)
+                } : g)
+              }));
             }
             return bill;
           }
@@ -328,10 +335,15 @@ export function Dashboard({
       } else if (transaction.type === 'expense') {
         updatedData.expenses = prev.expenses.filter(e => e.id !== transaction.itemId);
       } else if (transaction.type === 'savings') {
-        updatedData.totalSavings = Math.max(0, prev.totalSavings - transaction.amount);
+        // Update global savings
+        setSettings(prevSettings => ({
+          ...prevSettings,
+          totalSavings: Math.max(0, prevSettings.totalSavings - transaction.amount)
+        }));
       } else if (transaction.type === 'extra-funds') {
         updatedData.extraFunds = Math.max(0, prev.extraFunds - transaction.amount);
       }
+      
       updatedData.transactions = prev.transactions.filter(t => t.id !== transactionId);
       return updatedData;
     });
@@ -349,52 +361,89 @@ export function Dashboard({
     const manualSavingsThisMonth = currentData.transactions.filter(t => t.type === 'savings').reduce((sum, t) => sum + t.amount, 0);
     return currentData.monthlySalary + currentData.extraFunds - totalBillsSpent - totalExpenses - manualSavingsThisMonth;
   };
-  const isCurrentMonth = () => {
-    const now = new Date();
-    const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    return currentMonthKey === nowKey;
-  };
   return <div className="max-w-7xl mx-auto px-6 py-8">
-      {/* Month Navigation */}
+      {/* Pay Period Navigation */}
       <div className="flex items-center justify-between mb-8">
-        <button onClick={() => navigateMonth('prev')} className="p-3 hover:bg-background-hover rounded-lg transition-all duration-200 active:scale-95">
+        <button 
+          onClick={() => navigateMonth('prev')} 
+          className="p-3 hover:bg-background-hover rounded-lg transition-all duration-200 active:scale-95"
+          aria-label="Previous pay period"
+        >
           <ChevronLeftIcon className="w-6 h-6 text-text-secondary" />
         </button>
-        <h1 className="text-3xl font-bold text-text-primary">
-          {getCurrentMonthName()}
-        </h1>
-        <button onClick={() => navigateMonth('next')} className="p-3 hover:bg-background-hover rounded-lg transition-all duration-200 active:scale-95">
+        <div className="text-center">
+          <div className="text-sm text-text-tertiary mb-1">Pay Period</div>
+          <h1 className="text-2xl md:text-3xl font-bold text-text-primary">
+            {getCurrentPeriodLabel()}
+          </h1>
+        </div>
+        <button 
+          onClick={() => navigateMonth('next')} 
+          className="p-3 hover:bg-background-hover rounded-lg transition-all duration-200 active:scale-95"
+          aria-label="Next pay period"
+        >
           <ChevronRightIcon className="w-6 h-6 text-text-secondary" />
         </button>
       </div>
-      {isCurrentMonth() && <MonthProgressBar />}
-      <MonthlyAnalytics currentMonthData={currentData} previousMonthData={getPreviousMonthData()} />
+      {/* Remaining Funds Section */}
       <div className="mb-12">
         <RemainingFunds amount={calculateRemainingFunds()} salary={currentData.monthlySalary || 0} extraFunds={currentData.extraFunds} onUpdateSalary={() => setIsSalaryModalOpen(true)} onAddExtraFunds={() => setIsExtraFundsModalOpen(true)} />
       </div>
+
       {/* Monthly Bills Section */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-text-primary">
-            Monthly Bills
-          </h2>
-          <Button onClick={() => setIsAddBillOpen(true)} variant="secondary" size="sm">
-            <PlusIcon className="w-4 h-4 mr-2" />
-            Add Bill
-          </Button>
+      <div className="mb-12 p-6 bg-gradient-to-br from-brand-primary/5 to-transparent rounded-xl border border-brand-primary/10">
+        <div className="mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-text-primary flex items-center gap-3">
+                <Receipt className="w-7 h-7 text-brand-primary" />
+                Monthly Bills
+              </h2>
+              <p className="text-sm text-text-tertiary mt-1">Manage your recurring monthly expenses</p>
+            </div>
+            <Button onClick={() => setIsAddBillOpen(true)} variant="secondary" size="md" icon={<PlusIcon className="w-4 h-4" />}>
+              Add Bill
+            </Button>
+          </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {currentData.monthlyBills.map(bill => <BillCard key={bill.id} bill={bill} transactions={getTransactionsForItem(bill.id)} onUpdateBudget={budget => handleUpdateBillBudget(bill.id, budget)} onAddPayment={(amount, note) => handleAddBillPayment(bill.id, amount, note)} onDeleteTransaction={handleDeleteTransaction} onRemove={() => handleRemoveBill(bill.id)} />)}
         </div>
       </div>
-      <div className="mb-8">
+      {/* One-Time Expenses Section */}
+      <div className="mb-12 p-6 bg-gradient-to-br from-warning/5 to-transparent rounded-xl border border-warning/10">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-text-primary flex items-center gap-3">
+            <ShoppingBag className="w-7 h-7 text-warning" />
+            One-Time Expenses
+          </h2>
+          <p className="text-sm text-text-tertiary mt-1">Track purchases that aren't recurring</p>
+        </div>
         <ExpensesList expenses={currentData.expenses} onAddExpense={handleAddExpense} onRemoveExpense={handleRemoveExpense} />
       </div>
-      <div className="mb-8">
-        <SimpleSavingsCard totalSavings={currentData.totalSavings} allTransactions={getAllSavingsTransactions()} onAddToSavings={handleAddToSavings} onDeleteTransaction={handleDeleteTransaction} />
+
+      {/* Savings Section */}
+      <div className="mb-12 p-6 bg-gradient-to-br from-success/5 to-transparent rounded-xl border border-success/10">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-text-primary flex items-center gap-3">
+            <PiggyBank className="w-7 h-7 text-success" />
+            Personal Savings
+          </h2>
+          <p className="text-sm text-text-tertiary mt-1">Your accumulated savings over time</p>
+        </div>
+        <SimpleSavingsCard totalSavings={settings.totalSavings} allTransactions={getAllSavingsTransactions()} onAddToSavings={handleAddToSavings} onDeleteTransaction={handleDeleteTransaction} />
       </div>
-      <div className="mb-8">
-        <GoalsSection goals={currentData.goals} onAddGoal={handleAddGoal} onRemoveGoal={handleRemoveGoal} onUpdateMonthlyPayment={handleUpdateGoalMonthlyPayment} />
+
+      {/* Goals Section */}
+      <div className="mb-12 p-6 bg-gradient-to-br from-info/5 to-transparent rounded-xl border border-info/10">
+        <div className="mb-6">
+          <h2 className="text-2xl font-bold text-text-primary flex items-center gap-3">
+            <Target className="w-7 h-7 text-info" />
+            Financial Goals
+          </h2>
+          <p className="text-sm text-text-tertiary mt-1">Set and track your long-term financial objectives</p>
+        </div>
+        <GoalsSection goals={settings.goals} onAddGoal={handleAddGoal} onRemoveGoal={handleRemoveGoal} onUpdateMonthlyPayment={handleUpdateGoalMonthlyPayment} />
       </div>
       <div className="flex justify-center">
         <Button onClick={() => setIsHistoryOpen(true)} variant="ghost" size="lg">

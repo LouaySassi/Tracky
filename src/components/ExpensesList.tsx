@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, ShoppingBag, Package } from 'lucide-react';
+import { Plus, Trash2, Package } from 'lucide-react';
 import { Expense } from '../types';
 import { Button } from './Button';
 import { Input } from './Input';
@@ -36,22 +36,14 @@ export function ExpensesList({
   return (
     <div className="bg-background-secondary border border-border rounded-lg shadow-md p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-warning-bg rounded-lg">
-            <ShoppingBag className="w-5 h-5 text-warning" />
-          </div>
-          <h2 className="text-2xl font-bold text-text-primary">
-            One-Time Expenses
-          </h2>
-        </div>
+      <div className="flex items-center justify-end mb-6">
         <Button
           onClick={() => setIsAdding(!isAdding)}
           variant="ghost"
           size="sm"
           icon={<Plus className="w-4 h-4" />}
         >
-          {isAdding ? 'Cancel' : 'Add'}
+          {isAdding ? 'Cancel' : 'Add Expense'}
         </Button>
       </div>
 
@@ -60,7 +52,7 @@ export function ExpensesList({
         <div className="text-3xl font-bold text-text-primary mb-1">
           ${totalExpenses.toFixed(2)}
         </div>
-        <div className="text-sm text-text-tertiary">Total Expenses This Month</div>
+        <div className="text-sm text-text-tertiary">Total Expenses This Period</div>
       </div>
 
       {/* Add Expense Form */}

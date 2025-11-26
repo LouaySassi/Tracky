@@ -35,20 +35,14 @@ export function GoalsSection({
   return (
     <div className="bg-background-secondary border border-border rounded-lg shadow-md p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-brand-primary/10 rounded-lg">
-            <Target className="w-5 h-5 text-brand-primary" />
-          </div>
-          <h2 className="text-2xl font-bold text-text-primary">Goals</h2>
-        </div>
+      <div className="flex items-center justify-end mb-6">
         <Button
           onClick={() => setIsAddingGoal(!isAddingGoal)}
           variant="ghost"
           size="sm"
           icon={<Plus className="w-4 h-4" />}
         >
-          {isAddingGoal ? 'Cancel' : 'Add'}
+          {isAddingGoal ? 'Cancel' : 'Add Goal'}
         </Button>
       </div>
 

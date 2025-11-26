@@ -36,22 +36,14 @@ export function SimpleSavingsCard({
   return (
     <div className="bg-background-secondary border border-border rounded-lg shadow-md p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-success-bg rounded-lg">
-            <PiggyBank className="w-5 h-5 text-success" />
-          </div>
-          <h2 className="text-2xl font-bold text-text-primary">
-            Personal Savings
-          </h2>
-        </div>
+      <div className="flex items-center justify-end mb-6">
         <Button
           onClick={() => setIsAdding(!isAdding)}
           variant="ghost"
           size="sm"
           icon={<Plus className="w-4 h-4" />}
         >
-          {isAdding ? 'Cancel' : 'Add'}
+          {isAdding ? 'Cancel' : 'Add to Savings'}
         </Button>
       </div>
 

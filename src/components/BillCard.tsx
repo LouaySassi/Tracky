@@ -6,6 +6,7 @@ import { Input } from './Input';
 import { Button } from './Button';
 import { TransactionList } from './TransactionList';
 import { ProgressBar } from './ProgressBar';
+import { Modal } from './Modal';
 interface BillCardProps {
   bill: MonthlyBillItem;
   transactions: Transaction[];
@@ -22,7 +23,7 @@ export function BillCard({
   onDeleteTransaction,
   onRemove
 }: BillCardProps) {
-  const [isAdding, setIsAdding] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [showHistory, setShowHistory] = useState(false);
@@ -33,33 +34,26 @@ export function BillCard({
       onAddPayment(paymentAmount, note.trim() || undefined);
       setAmount('');
       setNote('');
-      setIsAdding(false);
+      setIsAddModalOpen(false);
     }
   };
   const handleQuickAdd = (quickAmount: number) => {
     onAddPayment(quickAmount);
   };
-  const handleCardClick = () => {
-    if (!isAdding && !showHistory) {
-      setIsAdding(true);
-    }
-  };
   return (
-    <div className="relative group">
-      <div
-        className={`
-          bg-background-secondary
-          border rounded-lg
-          shadow-md
-          transition-all duration-200
-          hover:shadow-lg hover:-translate-y-0.5
-          ${isAdding ? 'border-brand-primary shadow-glow' : 'border-border hover:border-border-strong'}
-        `.trim().replace(/\s+/g, ' ')}
-      >
+    <>
+      <div className="relative group">
         <div
-          onClick={handleCardClick}
-          className={`p-6 cursor-pointer ${isAdding ? '' : 'hover:bg-background-hover/50'}`}
+          className="
+            bg-background-secondary
+            border rounded-lg
+            shadow-md
+            transition-all duration-200
+            hover:shadow-lg hover:-translate-y-0.5
+            border-border hover:border-border-strong
+          "
         >
+          <div className="p-6">
           {/* Header */}
           <div className="flex items-start justify-between mb-4">
             <div className="flex-1">
@@ -91,121 +85,89 @@ export function BillCard({
             </button>
           </div>
 
-          {!isAdding ? (
-            <>
-              {/* Amount Display */}
-              <div className="mb-4">
-                <div className="flex items-baseline gap-2 mb-2">
-                  <div
-                    className={`
-                      text-4xl font-bold transition-colors
-                      ${isOverBudget ? 'text-error' : 'text-text-primary'}
-                    `}
-                  >
-                    ${bill.spent.toFixed(2)}
-                  </div>
-                  <div
-                    className="flex items-center gap-2"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <span className="text-sm text-text-tertiary">of</span>
-                    <EditableNumber
-                      value={bill.budget}
-                      onSave={onUpdateBudget}
-                      className="text-lg text-text-tertiary hover:text-text-secondary"
-                    />
-                  </div>
-                </div>
-
-                {/* Status Text */}
-                <div className="text-sm font-medium">
-                  {isOverBudget ? (
-                    <span className="text-error">
-                      ${(bill.spent - bill.budget).toFixed(2)} over budget
-                    </span>
-                  ) : (
-                    <span className="text-text-tertiary">
-                      ${(bill.budget - bill.spent).toFixed(2)} remaining
-                    </span>
-                  )}
-                </div>
+          {/* Amount Display */}
+          <div className="mb-4">
+            <div className="flex items-baseline gap-2 mb-2">
+              <div
+                className={`
+                  text-4xl font-bold transition-colors
+                  ${isOverBudget ? 'text-error' : 'text-text-primary'}
+                `}
+              >
+                ${bill.spent.toFixed(2)}
               </div>
-
-              {/* Progress Bar */}
-              <div className="mb-4">
-                <ProgressBar
-                  value={bill.spent}
-                  max={bill.budget}
-                  variant={isOverBudget ? 'error' : 'default'}
-                  size="md"
-                  showPercentage={false}
-                  animated={true}
+              <div
+                className="flex items-center gap-2"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span className="text-sm text-text-tertiary">of</span>
+                <EditableNumber
+                  value={bill.budget}
+                  onSave={onUpdateBudget}
+                  className="text-lg text-text-tertiary hover:text-text-secondary"
                 />
               </div>
-
-              {/* Quick Add Buttons */}
-              <div className="grid grid-cols-4 gap-2">
-                {[10, 20, 30, 50].map((quickAmount) => (
-                  <button
-                    key={quickAmount}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleQuickAdd(quickAmount);
-                    }}
-                    className="
-                      px-3 py-2
-                      bg-brand-primary/10 text-brand-primary
-                      hover:bg-brand-primary hover:text-white
-                      rounded-lg
-                      transition-all duration-200
-                      text-sm font-medium
-                      active:scale-95
-                    "
-                  >
-                    +${quickAmount}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
-              <Input
-                type="number"
-                value={amount}
-                onChange={setAmount}
-                placeholder="Amount"
-                label="Payment Amount"
-                fullWidth
-                autoFocus
-                min={0}
-                step={0.01}
-              />
-              <Input
-                type="text"
-                value={note}
-                onChange={setNote}
-                placeholder="Note (optional)"
-                label="Note"
-                fullWidth
-              />
-              <div className="flex gap-2">
-                <Button onClick={handleAdd} size="md" fullWidth>
-                  Add Payment
-                </Button>
-                <Button
-                  onClick={() => {
-                    setIsAdding(false);
-                    setAmount('');
-                    setNote('');
-                  }}
-                  variant="ghost"
-                  size="md"
-                >
-                  Cancel
-                </Button>
-              </div>
             </div>
-          )}
+
+            {/* Status Text */}
+            <div className="text-sm font-medium">
+              {isOverBudget ? (
+                <span className="text-error">
+                  ${(bill.spent - bill.budget).toFixed(2)} over budget
+                </span>
+              ) : (
+                <span className="text-text-tertiary">
+                  ${(bill.budget - bill.spent).toFixed(2)} remaining
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="mb-4">
+            <ProgressBar
+              value={bill.spent}
+              max={bill.budget}
+              variant={isOverBudget ? 'error' : 'default'}
+              size="md"
+              showPercentage={false}
+              animated={true}
+            />
+          </div>
+
+          {/* Quick Add Buttons */}
+          <div className="grid grid-cols-4 gap-2 mb-3">
+            {[10, 20, 30, 50].map((quickAmount) => (
+              <button
+                key={quickAmount}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleQuickAdd(quickAmount);
+                }}
+                className="
+                  px-3 py-2
+                  bg-brand-primary/10 text-brand-primary
+                  hover:bg-brand-primary hover:text-white
+                  rounded-lg
+                  transition-all duration-200
+                  text-sm font-medium
+                  active:scale-95
+                "
+              >
+                +${quickAmount}
+              </button>
+            ))}
+          </div>
+
+          {/* Custom Amount Button */}
+          <Button
+            onClick={() => setIsAddModalOpen(true)}
+            variant="ghost"
+            size="sm"
+            fullWidth
+          >
+            Add Custom Amount
+          </Button>
 
           {/* History Toggle Button */}
           {transactions.length > 0 && (
@@ -273,5 +235,42 @@ export function BillCard({
         )}
       </div>
     </div>
+
+      {/* Add Payment Modal */}
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={() => {
+          setIsAddModalOpen(false);
+          setAmount('');
+          setNote('');
+        }}
+        title={`Add Payment - ${bill.name}`}
+      >
+        <div className="space-y-4">
+          <Input
+            type="number"
+            value={amount}
+            onChange={setAmount}
+            placeholder="Amount"
+            label="Payment Amount"
+            fullWidth
+            autoFocus
+            min={0}
+            step={0.01}
+          />
+          <Input
+            type="text"
+            value={note}
+            onChange={setNote}
+            placeholder="Note (optional)"
+            label="Note"
+            fullWidth
+          />
+          <Button onClick={handleAdd} size="md" fullWidth>
+            Add Payment
+          </Button>
+        </div>
+      </Modal>
+    </>
   );
 }

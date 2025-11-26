@@ -24,7 +24,7 @@ export function RemainingFunds({
       {/* Background Gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/10 via-transparent to-brand-secondary/10 pointer-events-none" />
       
-      <div className="relative bg-background-secondary border border-border rounded-xl shadow-lg p-8 md:p-12">
+      <div className="relative bg-background-secondary border border-border rounded-xl shadow-lg p-4 md:p-8">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-3">
@@ -57,7 +57,7 @@ export function RemainingFunds({
         {/* Main Amount Display */}
         <div className="text-center mb-8">
           <h2 className="text-lg font-medium text-text-tertiary mb-4">
-            Remaining This Month
+            Remaining This Period
           </h2>
           
           <div className="relative inline-block">

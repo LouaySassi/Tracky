@@ -34,12 +34,12 @@ export interface FinancialData {
   extraFunds: number;
   monthlyBills: MonthlyBillItem[];
   expenses: Expense[];
-  totalSavings: number;
-  goals: Goal[];
   transactions: Transaction[];
   lastPayday?: string;
   lastPaydayConfirmed?: string; // Only set when user confirms payday
 }
 export interface GlobalSettings {
   defaultSalary: number;
+  totalSavings: number; // Global savings across all periods
+  goals: Goal[]; // Global goals across all periods
 }

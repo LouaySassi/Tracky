@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Dashboard } from './pages/Dashboard';
 import { Analytics } from './pages/Analytics';
 import { Navigation } from './components/Navigation';
 import { PaydayPrompt } from './components/PaydayPrompt';
-import { FinancialData, MonthlyBillItem, Goal, Expense, Transaction, GlobalSettings } from './types';
+import { FinancialData, Transaction, GlobalSettings } from './types';
 import { apiClient } from './api/client';
+import { getCurrentPayPeriod } from './utils/payPeriod';
 
 const getEmptyMonthData = (defaultSalary: number): FinancialData => ({
   monthlySalary: defaultSalary,
@@ -32,20 +33,6 @@ const getEmptyMonthData = (defaultSalary: number): FinancialData => ({
     linkedGoalId: 'goal-2'
   }],
   expenses: [],
-  totalSavings: 0,
-  goals: [{
-    id: 'goal-1',
-    name: 'Car Payment',
-    totalAmount: 15000,
-    currentAmount: 0,
-    monthlyPayment: 500
-  }, {
-    id: 'goal-2',
-    name: 'School',
-    totalAmount: 3000,
-    currentAmount: 0,
-    monthlyPayment: 300
-  }],
   transactions: []
 });
 
@@ -55,13 +42,27 @@ interface MonthlyDataStore {
 
 export function App() {
   const [currentMonthKey, setCurrentMonthKey] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentPeriod = getCurrentPayPeriod();
+    return currentPeriod.key;
   });
   
   const [allMonthsData, setAllMonthsData] = useState<MonthlyDataStore>({});
   const [settings, setSettings] = useState<GlobalSettings>({
-    defaultSalary: 1300
+    defaultSalary: 1300,
+    totalSavings: 0,
+    goals: [{
+      id: 'goal-1',
+      name: 'Car Payment',
+      totalAmount: 15000,
+      currentAmount: 0,
+      monthlyPayment: 500
+    }, {
+      id: 'goal-2',
+      name: 'School',
+      totalAmount: 3000,
+      currentAmount: 0,
+      monthlyPayment: 300
+    }]
   });
   const [isPaydayPromptOpen, setIsPaydayPromptOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -73,6 +74,27 @@ export function App() {
     const loadSettings = async () => {
       try {
         const data = await apiClient.getSettings();
+        
+        // Migration: If settings don't have totalSavings/goals, initialize them
+        if (data.totalSavings === undefined) {
+          data.totalSavings = 0;
+        }
+        if (!data.goals || data.goals.length === 0) {
+          data.goals = [{
+            id: 'goal-1',
+            name: 'Car Payment',
+            totalAmount: 15000,
+            currentAmount: 0,
+            monthlyPayment: 500
+          }, {
+            id: 'goal-2',
+            name: 'School',
+            totalAmount: 3000,
+            currentAmount: 0,
+            monthlyPayment: 300
+          }];
+        }
+        
         setSettings(data);
       } catch (error) {
         console.error('Failed to load settings:', error);
@@ -100,10 +122,45 @@ export function App() {
   useEffect(() => {
     const loadData = async () => {
       try {
+        console.log('Loading data from API...');
         const data = await apiClient.getAllMonths();
+        console.log('Loaded data:', data);
+        
         if (Object.keys(data).length > 0) {
-          setAllMonthsData(data);
+          // Migration: Extract totalSavings and goals from old data structure
+          let migratedSavings = 0;
+          let migratedGoals: any[] = [];
+          
+          const cleanedData: MonthlyDataStore = {};
+          Object.entries(data).forEach(([key, monthData]: [string, any]) => {
+            // Extract savings and goals from old structure
+            if (monthData.totalSavings !== undefined && monthData.totalSavings > migratedSavings) {
+              migratedSavings = monthData.totalSavings;
+            }
+            if (monthData.goals && monthData.goals.length > 0 && migratedGoals.length === 0) {
+              migratedGoals = monthData.goals;
+            }
+            
+            // Remove old fields from month data
+            const { totalSavings, goals, ...cleanMonthData } = monthData;
+            cleanedData[key] = cleanMonthData;
+          });
+          
+          console.log('Migrated savings:', migratedSavings);
+          console.log('Migrated goals:', migratedGoals);
+          
+          // Update settings with migrated data
+          if (migratedSavings > 0 || migratedGoals.length > 0) {
+            setSettings(prev => ({
+              ...prev,
+              totalSavings: migratedSavings || prev.totalSavings,
+              goals: migratedGoals.length > 0 ? migratedGoals : prev.goals
+            }));
+          }
+          
+          setAllMonthsData(cleanedData);
         } else {
+          console.log('No existing data, creating empty month');
           setAllMonthsData({
             [currentMonthKey]: getEmptyMonthData(settings.defaultSalary)
           });
@@ -114,10 +171,12 @@ export function App() {
           [currentMonthKey]: getEmptyMonthData(settings.defaultSalary)
         });
       } finally {
+        console.log('Data loading complete, setting isLoading to false');
         setIsLoading(false);
       }
     };
     loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Save all months data to API (debounced)
@@ -193,9 +252,14 @@ export function App() {
         itemId: 'savings'
       };
       
+      // Update global savings
+      setSettings(prev => ({
+        ...prev,
+        totalSavings: prev.totalSavings + remaining
+      }));
+      
       updateCurrentMonth(prev => ({
         ...prev,
-        totalSavings: prev.totalSavings + remaining,
         transactions: [...prev.transactions, savingsTransaction],
         lastPaydayConfirmed: todayKey
       }));
@@ -210,11 +274,7 @@ export function App() {
     const nextMonthKey = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}`;
     
     if (!allMonthsData[nextMonthKey]) {
-      const newMonthData: FinancialData = {
-        ...getEmptyMonthData(settings.defaultSalary),
-        totalSavings: currentData.totalSavings + (remaining > 0 ? remaining : 0),
-        goals: currentData.goals.map(g => ({ ...g }))
-      };
+      const newMonthData: FinancialData = getEmptyMonthData(settings.defaultSalary);
       
       setAllMonthsData(prev => ({
         ...prev,
