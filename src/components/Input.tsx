@@ -39,11 +39,12 @@ export function Input({
 
   const containerClasses = fullWidth ? 'w-full' : '';
 
+  // Design spec: Height 44px, Padding 12px 16px, Border radius md (10px)
   const inputClasses = `
     w-full h-11 px-4 py-3
     text-base text-text-primary
     bg-background-tertiary
-    border-2 rounded-md
+    border rounded-md
     transition-all duration-200
     placeholder:text-text-tertiary
     disabled:opacity-50 disabled:cursor-not-allowed
@@ -56,11 +57,13 @@ export function Input({
     focus:outline-none
   `.trim().replace(/\s+/g, ' ');
 
+  // Design spec: Font size sm (14px), Font weight medium, Color text-secondary, Margin bottom 8px
   const labelClasses = `
     block text-sm font-medium mb-2
     ${hasError ? 'text-error' : 'text-text-secondary'}
   `;
 
+  // Design spec: Font size xs (12px), Margin top 6px
   const helperClasses = `
     mt-1.5 text-xs flex items-center gap-1
     ${hasError ? 'text-error' : 'text-text-tertiary'}
@@ -77,7 +80,7 @@ export function Input({
       <input
         type={type}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => !disabled && onChange(e.target.value)}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         placeholder={placeholder}
@@ -88,9 +91,17 @@ export function Input({
         step={step}
         required={required}
         className={inputClasses}
+        aria-invalid={hasError}
+        aria-describedby={
+          error ? `${label}-error` : helperText ? `${label}-helper` : undefined
+        }
       />
       {(error || helperText) && (
-        <div className={helperClasses}>
+        <div 
+          className={helperClasses}
+          id={error ? `${label}-error` : `${label}-helper`}
+          role={error ? 'alert' : undefined}
+        >
           {hasError && <AlertCircle className="w-3 h-3" />}
           <span>{error || helperText}</span>
         </div>

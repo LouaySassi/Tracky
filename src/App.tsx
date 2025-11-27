@@ -4,34 +4,16 @@ import { Dashboard } from './pages/Dashboard';
 import { Analytics } from './pages/Analytics';
 import { Navigation } from './components/Navigation';
 import { PaydayPrompt } from './components/PaydayPrompt';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FinancialData, Transaction, GlobalSettings } from './types';
 import { apiClient } from './api/client';
 import { getCurrentPayPeriod } from './utils/payPeriod';
+import { migrateData, getDefaultSettings, lockOldTransactions } from './utils/migrations';
 
 const getEmptyMonthData = (defaultSalary: number): FinancialData => ({
   monthlySalary: defaultSalary,
   extraFunds: 0,
-  monthlyBills: [{
-    id: `bill-gas-${Date.now()}`,
-    name: 'Gas Money',
-    budget: 300,
-    spent: 0,
-    isPaid: false
-  }, {
-    id: `bill-car-${Date.now()}`,
-    name: 'Car Payment Money',
-    budget: 500,
-    spent: 0,
-    isPaid: false,
-    linkedGoalId: 'goal-1'
-  }, {
-    id: `bill-school-${Date.now()}`,
-    name: 'School Tuition Money',
-    budget: 300,
-    spent: 0,
-    isPaid: false,
-    linkedGoalId: 'goal-2'
-  }],
+  monthlyBills: [],
   expenses: [],
   transactions: []
 });
@@ -47,23 +29,7 @@ export function App() {
   });
   
   const [allMonthsData, setAllMonthsData] = useState<MonthlyDataStore>({});
-  const [settings, setSettings] = useState<GlobalSettings>({
-    defaultSalary: 1300,
-    totalSavings: 0,
-    goals: [{
-      id: 'goal-1',
-      name: 'Car Payment',
-      totalAmount: 15000,
-      currentAmount: 0,
-      monthlyPayment: 500
-    }, {
-      id: 'goal-2',
-      name: 'School',
-      totalAmount: 3000,
-      currentAmount: 0,
-      monthlyPayment: 300
-    }]
-  });
+  const [settings, setSettings] = useState<GlobalSettings>(getDefaultSettings());
   const [isPaydayPromptOpen, setIsPaydayPromptOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -73,31 +39,21 @@ export function App() {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const data = await apiClient.getSettings();
+        let data = await apiClient.getSettings();
         
-        // Migration: If settings don't have totalSavings/goals, initialize them
-        if (data.totalSavings === undefined) {
-          data.totalSavings = 0;
-        }
-        if (!data.goals || data.goals.length === 0) {
-          data.goals = [{
-            id: 'goal-1',
-            name: 'Car Payment',
-            totalAmount: 15000,
-            currentAmount: 0,
-            monthlyPayment: 500
-          }, {
-            id: 'goal-2',
-            name: 'School',
-            totalAmount: 3000,
-            currentAmount: 0,
-            monthlyPayment: 300
-          }];
+        // Run migrations if needed
+        const migratedData = migrateData({ settings: data });
+        data = migratedData.settings;
+        
+        // If no settings exist, use defaults
+        if (!data || Object.keys(data).length === 0) {
+          data = getDefaultSettings();
         }
         
         setSettings(data);
       } catch (error) {
         console.error('Failed to load settings:', error);
+        setSettings(getDefaultSettings());
       }
     };
     loadSettings();
@@ -122,12 +78,18 @@ export function App() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        console.log('Loading data from API...');
-        const data = await apiClient.getAllMonths();
-        console.log('Loaded data:', data);
+        let data = await apiClient.getAllMonths();
         
         if (Object.keys(data).length > 0) {
-          // Migration: Extract totalSavings and goals from old data structure
+          // Run migrations on all data
+          const migratedData = migrateData({ months: data, settings });
+          data = migratedData.months;
+          
+          // Lock old transactions
+          const lockedData = lockOldTransactions({ months: data });
+          data = lockedData.months;
+          
+          // Migration: Extract totalSavings and goals from old data structure (for very old data)
           let migratedSavings = 0;
           let migratedGoals: any[] = [];
           
@@ -146,9 +108,6 @@ export function App() {
             cleanedData[key] = cleanMonthData;
           });
           
-          console.log('Migrated savings:', migratedSavings);
-          console.log('Migrated goals:', migratedGoals);
-          
           // Update settings with migrated data
           if (migratedSavings > 0 || migratedGoals.length > 0) {
             setSettings(prev => ({
@@ -160,7 +119,6 @@ export function App() {
           
           setAllMonthsData(cleanedData);
         } else {
-          console.log('No existing data, creating empty month');
           setAllMonthsData({
             [currentMonthKey]: getEmptyMonthData(settings.defaultSalary)
           });
@@ -171,7 +129,6 @@ export function App() {
           [currentMonthKey]: getEmptyMonthData(settings.defaultSalary)
         });
       } finally {
-        console.log('Data loading complete, setting isLoading to false');
         setIsLoading(false);
       }
     };
@@ -249,7 +206,8 @@ export function App() {
         category: 'Auto-Save from Previous Month',
         amount: remaining,
         note: 'Automatic savings from leftover funds',
-        itemId: 'savings'
+        itemId: 'savings',
+        isLocked: false
       };
       
       // Update global savings
@@ -302,10 +260,11 @@ export function App() {
   }
 
   return (
-    <BrowserRouter>
-      <div className="min-h-screen bg-background-primary">
-        <Navigation />
-        <Routes>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <div className="min-h-screen bg-background-primary">
+          <Navigation />
+          <Routes>
           <Route 
             path="/" 
             element={
@@ -340,5 +299,6 @@ export function App() {
         />
       </div>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
